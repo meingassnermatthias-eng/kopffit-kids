@@ -1,0 +1,16 @@
+{
+  "name": "Kopffit Kids",
+  "short_name": "Kopffit Kids",
+  "description": "Kopfrechnen und Rechtschreibung für die Unterstufe – mit Regeln, Eselsbrücken, Sternen und Pokalen",
+  "lang": "de",
+  "start_url": "./kids.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2ff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "icon-kids-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-kids.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
