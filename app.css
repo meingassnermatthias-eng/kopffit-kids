@@ -236,11 +236,11 @@ ins { color: #166534; background: #bbf7d0; text-decoration: none; font-weight: 8
 input { -webkit-user-select: text; user-select: text; font: inherit; }
 
 /* ---------- Kopffit Kids ---------- */
-body.kids { --dunkel: #4338ca; background: #eef2ff; }
-.kids .kopf { background: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #db2777); }
+body.kids { --dunkel: var(--akzent, #4338ca); background: var(--grund, #eef2ff); }
+.kids .kopf { background: var(--k-bg, linear-gradient(135deg, #4f46e5, #7c3aed 60%, #db2777)); text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
 .kids .kachel { border-radius: 18px; }
 .kids .tages .play { background: linear-gradient(135deg, #22c55e, #16a34a); }
-.kids .weiter, .kids .endknoepfe .haupt, .kids .hinweis button { background: #4f46e5; }
+.kids .weiter, .kids .endknoepfe .haupt, .kids .hinweis button { background: var(--akzent, #4f46e5); }
 .ich { display: flex; align-items: center; gap: 10px; color: #fff; text-align: left; padding: 0; }
 .ich .tier, .kind .tier { font-size: 34px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, .22); display: grid; place-items: center; flex: none; }
 .ich b { display: block; font-size: 22px; line-height: 1.1; }
@@ -285,3 +285,49 @@ body.kids { --dunkel: #4338ca; background: #eef2ff; }
 .konfetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
 .konfetti i { position: absolute; top: -40px; font-style: normal; font-size: 24px; animation: fallen 2s ease-in forwards; }
 @keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
+
+/* ---------- Meine Wörter ---------- */
+.kachel.eigen .sym { color: #ca8a04; }
+.meineknopf { display: block; width: calc(100% - 28px); margin: 12px 14px 0; padding: 13px; border-radius: 14px; background: #fffbeb; color: #92400e;
+  font-weight: 600; border: 2px dashed #fcd34d; }
+.meine .karte input { width: 100%; font-size: 19px; padding: 11px 13px; border: 2px solid var(--linie); border-radius: 12px; outline: none; }
+.meine .karte input:focus { border-color: var(--orange); }
+.meine .feldname span { font-weight: 400; color: var(--grau); }
+.meine .endknoepfe { margin-top: 14px; }
+.meine .meldung { min-height: 1.3em; margin: 8px 0 0; color: #15803d; font-weight: 600; }
+.meine .tipp2 { background: #f8fafc; border-radius: 10px; padding: 9px 11px; font-size: 14px; color: #334155; }
+.meine h4 span { background: var(--hell); border-radius: 10px; padding: 1px 8px; font-size: 13px; margin-left: 4px; }
+.meine .leer { color: var(--grau); }
+.wortliste { list-style: none; padding: 0; margin: 6px 0 0; }
+.wortliste li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.wortliste b { font-size: 17px; }
+.wortliste s { color: var(--rot); font-size: 14px; }
+.wortliste small { margin-left: auto; color: var(--grau); font-size: 12.5px; white-space: nowrap; }
+.wortliste button { width: 34px; height: 34px; color: var(--grau); font-size: 16px; flex: none; }
+
+/* ---------- Schatzkiste (Kids) ---------- */
+.schatzknopf { display: flex; align-items: center; gap: 12px; width: calc(100% - 28px); margin: 10px 14px 0; padding: 12px 14px; border-radius: 16px; text-align: left;
+  background: linear-gradient(135deg, #fef3c7, #fde68a); box-shadow: 0 2px 8px rgba(180, 83, 9, .18); color: #78350f; }
+.schatzknopf .kiste { font-size: 34px; }
+.schatzknopf b { display: block; font-size: 18px; }
+.schatzknopf small { font-size: 13px; color: #92400e; }
+.schatzknopf > span:nth-child(2) { flex: 1; }
+.schatzknopf i { font-style: normal; font-size: 22px; color: #b45309; }
+.schatzknopf i.neu { font-size: 13px; font-weight: 800; color: #fff; background: #dc2626; padding: 4px 9px; border-radius: 12px; animation: wippen 1.6s ease-in-out infinite; }
+@keyframes wippen { 0%, 100% { transform: none; } 50% { transform: scale(1.08); } }
+.schatzinfo { margin: -6px 14px 0; padding: 12px 14px; background: #fff; border-radius: 14px; font-size: 14px; color: #475569; line-height: 1.4; box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
+.schatz { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 14px; }
+.ding { background: #fff; border-radius: 14px; padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid transparent;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08); min-width: 0; }
+.ding .bild { font-size: 34px; line-height: 1.15; }
+.ding .bild.farbe { width: 44px; height: 44px; border-radius: 50%; margin: 2px 0; }
+.ding .name { font-size: 11.5px; color: #334155; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ding small { font-size: 12.5px; font-weight: 700; color: var(--grau); }
+.ding.aktiv { border-color: var(--akzent, #4f46e5); }
+.ding.aktiv small { color: var(--akzent, #4f46e5); }
+.ding.kann small { color: #b45309; }
+.ding.kann { background: #fffbeb; }
+.ding.frage { background: #fef3c7; border-color: #f59e0b; animation: wippen 1s ease-in-out infinite; }
+.ding.frage small { color: #b45309; }
+.ding.zu .bild { filter: grayscale(1); opacity: .35; }
+.ding.zu small { font-weight: 500; font-size: 11.5px; }

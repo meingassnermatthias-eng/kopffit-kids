@@ -1,6 +1,6 @@
 /* Kopffit Kids als Web-App (iPad, iPhone): läuft nach dem ersten Öffnen auch ohne Internet.
    Zuerst wird immer das Netz gefragt (so kommt eine neue Fassung sofort an), nur ohne Verbindung der gemerkte Stand. */
-const NAME = 'kopffit-kids-1';
+const NAME = 'kopffit-kids-2';
 const DATEIEN = ['./', 'index.html', 'kids.html', 'app.css', 'js/rechnen.js', 'js/kids-rechnen.js', 'js/kids-daten.js', 'js/regeln.js', 'js/kids-regeln.js', 'js/app.js',
   'icon-kids.png', 'icon-kids-180.png', 'kids.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NAME).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())); });

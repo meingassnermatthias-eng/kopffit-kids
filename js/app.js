@@ -14,6 +14,22 @@
   var INT = [0, 1, 2, 4, 8, 16, 32];          // Lernkartei: nach so vielen Tagen kommt ein Eintrag wieder
   var POKALE = [[50, '🥉'], [150, '🥈'], [300, '🥇'], [600, '🏆'], [1000, '👑'], [2000, '💎'], [5000, '🚀']];
   var TIERE = ['🦊', '🐼', '🐯', '🦄', '🐸', '🐧', '🐨', '🦁', '🐶', '🐱', '🐵', '🐙'];
+  // Schatzkiste (Kids): mit gesammelten Sternen neue Tiere und Farben freischalten. Pokale zählen alle je gesammelten Sterne,
+  // ausgegeben wird vom Guthaben (D.sterne − D.ausgegeben).
+  var SCHATZ_TIERE = [['🐢', 'Schildkröte', 15], ['🐝', 'Biene', 15], ['🦋', 'Schmetterling', 20], ['🐬', 'Delfin', 25], ['🦔', 'Igel', 25],
+    ['🦦', 'Otter', 30], ['🦜', 'Papagei', 30], ['🦩', 'Flamingo', 35], ['🦚', 'Pfau', 40], ['🐳', 'Wal', 40], ['🦈', 'Hai', 50], ['🦅', 'Adler', 50],
+    ['🤖', 'Roboter', 60], ['🦖', 'T-Rex', 70], ['👽', 'Alien', 80], ['🐉', 'Drache', 90], ['🧙', 'Zauberer', 100], ['🧚', 'Fee', 100], ['🦸', 'Superheld', 120]];
+  var FARBEN = [
+    ['standard', 'Lila', 0, 'linear-gradient(135deg, #4f46e5, #7c3aed 60%, #db2777)', '#4f46e5', '#eef2ff'],
+    ['ozean', 'Ozean', 30, 'linear-gradient(135deg, #0369a1, #0891b2 55%, #14b8a6)', '#0369a1', '#ecfeff'],
+    ['dschungel', 'Dschungel', 30, 'linear-gradient(135deg, #166534, #16a34a 55%, #65a30d)', '#15803d', '#f0fdf4'],
+    ['sonne', 'Sonnenuntergang', 40, 'linear-gradient(135deg, #c2410c, #ea580c 50%, #db2777)', '#c2410c', '#fff7ed'],
+    ['erdbeere', 'Erdbeere', 40, 'linear-gradient(135deg, #be123c, #e11d48 55%, #f472b6)', '#be123c', '#fff1f2'],
+    ['eis', 'Eisblau', 50, 'linear-gradient(135deg, #1e40af, #3b82f6 55%, #38bdf8)', '#1d4ed8', '#eff6ff'],
+    ['lava', 'Lava', 60, 'linear-gradient(135deg, #7f1d1d, #dc2626 50%, #f97316)', '#b91c1c', '#fef2f2'],
+    ['galaxie', 'Galaxie', 80, 'linear-gradient(135deg, #0f172a, #312e81 55%, #7e22ce)', '#312e81', '#eef2ff'],
+    ['regenbogen', 'Regenbogen', 120, 'linear-gradient(120deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #8b5cf6)', '#7c3aed', '#faf5ff'],
+    ['gold', 'Gold', 150, 'linear-gradient(135deg, #78350f, #b45309 50%, #d97706)', '#b45309', '#fffbeb']];
   // Rechenzeichen wie in der österreichischen Schule: · und : statt × und ÷
   var sw = KIDS ? function (t) { return String(t).replace(/×/g, '·').replace(/÷/g, ':'); } : function (t) { return String(t); };
 
@@ -33,7 +49,7 @@
     var d = null;
     try { d = JSON.parse(localStorage.getItem(key)); } catch (e) { /* neu anfangen */ }
     if (!d || d.v !== 1) d = { v: 1, stufe: {}, sr: {}, tage: {} };
-    d.offen = d.offen || {}; d.gesehen = d.gesehen || {}; d.stufe = d.stufe || {}; d.sterne = d.sterne || 0;
+    d.offen = d.offen || {}; d.gesehen = d.gesehen || {}; d.eigene = d.eigene || []; d.ausgegeben = d.ausgegeben || 0; d.besitz = d.besitz || { t: [], f: [] }; d.stufe = d.stufe || {}; d.sterne = d.sterne || 0;
     return d;
   }
   /** Neue Bereiche (z. B. nach einem Klassenwechsel) bekommen ihre Startstufe; zu hohe Stufen werden gekappt. */
@@ -89,7 +105,9 @@
   window.KopfSpracheBereit = function () { if (!S && D && ansicht === 'start') startseite(); };   // die App meldet, sobald die Stimme geladen ist
 
   // ---------- Lernkartei für die Rechtschreibung ----------
+  var MEINE = !KIDS && !!window.EIGENE;        // „Meine Wörter“: eigene Problemwörter (nur Kopffit für Erwachsene)
   var KAT = window.KATEGORIEN || {
+    eigene: { name: 'Meine Wörter', sym: '★', info: 'deine eigenen Problemwörter' },
     woerter: { name: 'Fehlerwörter', sym: 'Aa', info: 'Welche Schreibweise stimmt?' },
     dass: { name: 'das oder dass', sym: 'dass', info: 'Lückensätze' },
     gross: { name: 'Groß oder klein', sym: 'Gg', info: 'Lückensätze' },
@@ -98,6 +116,7 @@
     diktat: { name: 'Diktat', sym: '🔊', info: 'hören und schreiben' }
   };
   var SK = {};
+  if (MEINE) T.eigene = []; else delete KAT.eigene;
   Object.keys(KAT).forEach(function (k) { if (!T[k]) return; SK[k] = KAT[k]; T[k].forEach(function (it) { it.kat = k; }); });
   /** Einträge eines Bereichs – bei Kindern nur die für ihre Klasse. */
   var lst = function (k) { return T[k].filter(function (it) { return !KIDS || (it.ab || 1) <= klasse(); }); };
@@ -149,10 +168,14 @@
   function schreibAufgabe1(it) {
     var k = it.kat, s = D.sr[it.key];
     if (k === 'diktat') return { art: 'tippen', it: it, kopf: 'Diktat – hör zu und schreib den Satz', sprich: it.text, ant: it.text };
-    if (k === 'woerter') {
-      if (Sprache.ok() && s && s.b >= 2 && Math.random() < 0.7)
+    if (k === 'woerter' || k === 'eigene') {
+      var fv = k === 'eigene' ? EIGENE.falsch(it.richtig, it.falsch) : null;
+      if (Sprache.ok() && s && s.b >= 2 && Math.random() < 0.7 || (fv && !fv.length && Sprache.ok()))
         return { art: 'tippen', it: it, wort: true, kopf: 'Hör zu und schreib das Wort', sprich: it.richtig, ant: it.richtig, tipp: it.tipp };
-      return { art: 'wahl', it: it, kopf: 'Welche Schreibweise ist richtig?', frage: '', opts: mischen([it.richtig].concat(it.falsch)), ant: it.richtig, tipp: it.tipp, ganz: it.richtig };
+      var a = { art: 'wahl', it: it, kopf: k === 'eigene' ? 'Meine Wörter – welche Schreibweise ist richtig?' : 'Welche Schreibweise ist richtig?', frage: '',
+        opts: mischen([it.richtig].concat(fv ? fv.map(function (f) { return f.t; }) : it.falsch)), ant: it.richtig, tipp: it.tipp, ganz: it.richtig };
+      if (fv) { a.regelVon = {}; fv.forEach(function (f) { a.regelVon[f.t] = f.r; }); }
+      return a;
     }
     if (k === 'sz') return { art: 'wahl', it: it, kopf: 's, ss oder ß?', frage: luecke(it.wort, '_'), opts: ['s', 'ss', 'ß'], ant: it.richtig, tipp: it.tipp, ganz: it.wort.replace('_', it.richtig), wortfrage: true };
     if (k === 'luecke') return { art: 'wahl', it: it, kopf: 'Welcher Buchstabe fehlt?', frage: luecke(it.wort, '_'), opts: it.opts, ant: it.richtig, tipp: it.tipp, ganz: it.wort.replace('_', it.richtig), wortfrage: true };
@@ -173,15 +196,16 @@
     Sprache.stopp();
     S = null; ansicht = 'start'; zeigeSeite('start');
     var td = D.tage[heute()] || { n: 0 }, ser = serie(), sp = Sprache.ok(), fehler = offeneFehler().length, h;
+    if (KIDS) farbeSetzen(D.farbe);
     if (KIDS) h = '<header class="kopf"><button class="ich" data-wer="1"><span class="tier">' + KIND.tier + '</span><span><b>' + esc(KIND.name) + '</b>' +
-      '<small>' + KIND.klasse + '. Klasse · wechseln</small></span></button><div class="zahlen"><span class="sterne" title="Sterne">⭐ ' + D.sterne + '</span>' +
+      '<small>' + KIND.klasse + '. Klasse · wechseln</small></span></button><div class="zahlen"><span class="sterne" title="Sterne zum Ausgeben">⭐ ' + guthaben() + '</span>' +
       '<span class="serie' + (ser ? '' : ' null') + '" title="Tage in Folge geübt">🔥 ' + ser + '</span></div></header>';
     else h = '<header class="kopf"><div><h1>Kopffit</h1><small>Kopfrechnen · Rechtschreibung</small></div>' +
       '<div class="serie' + (ser ? '' : ' null') + '" title="Tage in Folge geübt">🔥 ' + ser + '</div></header>';
     h += '<button class="tages" data-tag="1"><span class="play">' + (td.fertig ? '✓' : '▶') + '</span><span><b>Tägliches Training</b>' +
       '<small>' + (td.fertig ? 'Heute erledigt – gern nochmal!' : '16 gemischte Aufgaben · ca. 5 Minuten') + '</small></span>' +
       '<span class="ring" style="--p:' + Math.min(100, Math.round((td.n || 0) / 16 * 100)) + '"><i>' + (td.n || 0) + '</i></span></button>';
-    if (KIDS) h += pokale();
+    if (KIDS) h += pokale() + schatzKnopf();
 
     h += '<h2>Kopfrechnen</h2><div class="kacheln">';
     bereiche().forEach(function (b) {
@@ -192,11 +216,18 @@
     h += '</div><h2>Rechtschreibung</h2><div class="kacheln">';
     Object.keys(SK).forEach(function (k) {
       var K = SK[k], l = lst(k), si = sicher(l), stumm = k === 'diktat' && !sp, laedt = stumm && Sprache.status() === 'lädt';
+      if (k === 'eigene') {
+        h += '<button class="kachel s eigen" data-s="eigene"><b class="sym">★</b><span>' + K.name + '</span><i>' +
+          (l.length ? l.length + (l.length === 1 ? ' Wort' : ' Wörter') + ' · ' + si + ' sicher' : 'Noch leer – antippen und deine Problemwörter eintragen') + '</i>' +
+          '<div class="balken"><u style="width:' + (l.length ? si / l.length * 100 : 0) + '%"></u></div></button>';
+        return;
+      }
       h += '<button class="kachel s' + (stumm ? ' aus' : '') + '" data-s="' + k + '"><b class="sym">' + K.sym + '</b><span>' + K.name + '</span>' +
         '<i>' + (laedt ? 'Stimme wird geladen …' : stumm ? 'Sprachausgabe fehlt – antippen für Hilfe' : K.info + ' · ' + si + ' von ' + l.length + ' sicher') + '</i>' +
         '<div class="balken"><u style="width:' + (si / l.length * 100) + '%"></u></div></button>';
     });
     h += '</div>';
+    if (MEINE) h += '<button class="meineknopf" data-meine="1">＋ Wort dazugeben, das ich oft falsch schreibe</button>';
     h += '<button class="fehlerknopf" data-fehler="1"' + (fehler ? '' : ' disabled') + '>' +
       (fehler ? '↻ Meine Fehler wiederholen <b>' + fehler + '</b>' : 'Keine offenen Fehler 👍') + '</button>';
     h += regelListe();
@@ -233,16 +264,82 @@
     return h;
   }
 
+  // ---------- Schatzkiste (nur Kids) ----------
+  var guthaben = function () { return D.sterne - D.ausgegeben; };
+  var kaufWahl = null;                         // erst antippen = „Kaufen?“, nochmal antippen = kaufen
+  var farbeVon = function (id) { return FARBEN.filter(function (f) { return f[0] === id; })[0] || FARBEN[0]; };
+  function farbeSetzen(id) {
+    var f = farbeVon(id), st = document.body.style;
+    st.setProperty('--k-bg', f[3]); st.setProperty('--akzent', f[4]); st.setProperty('--grund', f[5]);
+  }
+  /** Was kann sich das Kind leisten, das es noch nicht hat? */
+  function leistbar() {
+    var g = guthaben(), n = 0;
+    SCHATZ_TIERE.forEach(function (t) { if (t[2] <= g && D.besitz.t.indexOf(t[0]) < 0) n++; });
+    FARBEN.forEach(function (f) { if (f[2] && f[2] <= g && D.besitz.f.indexOf(f[0]) < 0) n++; });
+    return n;
+  }
+  function schatzKnopf() {
+    var n = leistbar();
+    return '<button class="schatzknopf" data-schatz="1"><span class="kiste">🎁</span><span><b>Schatzkiste</b><small>Neue Tiere und Farben · ' + guthaben() + ' ⭐ zum Ausgeben</small></span>' +
+      (n ? '<i class="neu">' + n + ' leistbar!</i>' : '<i>›</i>') + '</button>';
+  }
+
+  function schatzkiste() {
+    ansicht = 'schatz'; zeigeSeite('start'); farbeSetzen(D.farbe);
+    var g = guthaben();
+    var h = '<header class="kopf"><button class="ich" data-heimstart="1"><span class="tier">' + KIND.tier + '</span><span><b>Schatzkiste</b><small>‹ zurück</small></span></button>' +
+      '<div class="zahlen"><span class="sterne" title="Sterne zum Ausgeben">⭐ ' + g + '</span></div></header>' +
+      '<p class="schatzinfo">Tausch deine Sterne gegen neue Tiere und Farben. Pokale behältst du – sie zählen alle Sterne, die du je gesammelt hast (' + D.sterne + ' ⭐).</p>';
+    h += '<h2>Tiere</h2><div class="schatz">';
+    SCHATZ_TIERE.map(function (t) { return t[0]; }).concat(TIERE).forEach(function (t) {   // neue zuerst, die gratis Tiere hinten
+      var x = SCHATZ_TIERE.filter(function (s) { return s[0] === t; })[0], preis = x ? x[2] : 0, hat = !x || D.besitz.t.indexOf(t) >= 0;
+      h += ding('t:' + t, '<span class="bild">' + t + '</span>', x ? x[1] : '', preis, hat, KIND.tier === t, g);
+    });
+    h += '</div><h2>Farben</h2><div class="schatz farben">';
+    FARBEN.forEach(function (f) {
+      var hat = !f[2] || D.besitz.f.indexOf(f[0]) >= 0;
+      h += ding('f:' + f[0], '<span class="bild farbe" style="background:' + f[3] + '"></span>', f[1], f[2], hat, (D.farbe || 'standard') === f[0], g);
+    });
+    h += '</div><button class="wechseln" data-heimstart="1">‹ Zurück zum Üben</button>';
+    $('#start').innerHTML = h;
+  }
+  /** Ein Feld der Schatzkiste: aktiv, schon da (antippen = nehmen), leistbar (antippen = kaufen) oder noch zu teuer. */
+  function ding(key, bild, name, preis, hat, aktiv, g) {
+    var zustand, unten;
+    if (aktiv) { zustand = 'aktiv'; unten = '✓ aktiv'; }
+    else if (hat) { zustand = 'hat'; unten = preis ? 'nehmen' : 'gratis'; }
+    else if (preis <= g) { zustand = kaufWahl === key ? 'frage' : 'kann'; unten = kaufWahl === key ? 'Ja, kaufen!' : preis + ' ⭐'; }
+    else { zustand = 'zu'; unten = 'noch ' + (preis - g) + ' ⭐'; }
+    return '<button class="ding ' + zustand + '" data-kauf="' + key + '"' + (name ? ' title="' + esc(name) + '"' : '') + '>' + bild +
+      (name ? '<span class="name">' + esc(name) + '</span>' : '') + '<small>' + unten + '</small></button>';
+  }
+  function kaufen(key) {
+    var art = key.slice(0, 1), wert = key.slice(2), x, preis, hat, g = guthaben();
+    if (art === 't') { x = SCHATZ_TIERE.filter(function (s) { return s[0] === wert; })[0]; preis = x ? x[2] : 0; hat = !x || D.besitz.t.indexOf(wert) >= 0; }
+    else { x = farbeVon(wert); preis = x[2]; hat = !preis || D.besitz.f.indexOf(wert) >= 0; }
+    if (!hat) {
+      if (preis > g) { kaufWahl = null; toast('Noch ' + (preis - g) + ' ⭐ sammeln – dann gehört es dir!'); return schatzkiste(); }
+      if (kaufWahl !== key) { kaufWahl = key; return schatzkiste(); }
+      D.ausgegeben += preis; D.besitz[art].push(wert); hat = true;
+      toast('🎉 Neu freigeschaltet: ' + (art === 't' ? wert + ' ' + x[1] : 'Farbe ' + x[1]) + '!'); konfetti();
+    }
+    kaufWahl = null;
+    if (art === 't') { KIND.tier = wert; profileSichern(); } else D.farbe = wert;
+    sichern();
+    schatzkiste();
+  }
+
   // ---------- Wer übt? (nur Kids) ----------
   function wer() {
     Sprache.stopp(); S = null; zeigeSeite('start');
     if (!P.liste.length) return kindForm(null);
-    ansicht = 'wer';
+    ansicht = 'wer'; farbeSetzen(null);
     var h = '<header class="kopf"><div><h1>Kopffit Kids</h1><small>Rechnen und Rechtschreibung · Wer übt heute?</small></div></header><div class="kinder">';
     P.liste.forEach(function (k) {
       var d = laden(PROFILE + '-' + k.id), n = (d.tage[heute()] || {}).n || 0;
       h += '<div class="kind"><button class="waehlen" data-kind="' + k.id + '"><span class="tier">' + k.tier + '</span><span><b>' + esc(k.name) + '</b>' +
-        '<small>' + k.klasse + '. Klasse · ⭐ ' + d.sterne + ' · 🔥 ' + serie(d) + (n ? ' · heute ' + n + ' Aufgaben' : '') + '</small></span></button>' +
+        '<small>' + k.klasse + '. Klasse · ⭐ ' + (d.sterne - d.ausgegeben) + ' · 🔥 ' + serie(d) + (n ? ' · heute ' + n + ' Aufgaben' : '') + '</small></span></button>' +
         '<button class="bearb" data-bearb="' + k.id + '" title="Name, Klasse oder Tier ändern">✎</button></div>';
     });
     h += '<button class="kind neu" data-neu="1">＋ Kind dazugeben</button></div>';
@@ -253,12 +350,13 @@
     ansicht = 'form';
     var k = id ? P.liste.filter(function (x) { return x.id === id; })[0] : { name: '', klasse: 1, tier: TIERE[P.liste.length % TIERE.length] };
     F = { id: id, klasse: k.klasse, tier: k.tier };
+    var eigeneTiere = id ? (KIND && KIND.id === id && D ? D : laden(PROFILE + '-' + id)).besitz.t : [];
     var h = '<header class="kopf"><div><h1>' + (id ? 'Ändern' : P.liste.length ? 'Neues Kind' : 'Willkommen!') + '</h1><small>' +
       (id ? esc(k.name) : 'Wer übt mit Kopffit Kids?') + '</small></div></header><div class="formular">' +
       '<label class="feldname" for="kname">Name</label><input id="kname" maxlength="20" autocomplete="off" value="' + esc(k.name) + '" placeholder="Vorname">' +
       '<p class="feldname">Klasse (AHS oder Mittelschule)</p><div class="klassen">' + [1, 2, 3, 4].map(function (n) {
         return '<button data-klasse="' + n + '"' + (n === k.klasse ? ' class="an"' : '') + '>' + n + '.</button>'; }).join('') + '</div>' +
-      '<p class="feldname">Dein Tier</p><div class="tiere">' + TIERE.map(function (t) {
+      '<p class="feldname">Dein Tier</p><div class="tiere">' + TIERE.concat(eigeneTiere).map(function (t) {
         return '<button data-tier="' + t + '"' + (t === k.tier ? ' class="an"' : '') + '>' + t + '</button>'; }).join('') + '</div>' +
       '<div class="endknoepfe">' + (P.liste.length ? '<button data-zurueck="1">Abbrechen</button>' : '') + '<button class="haupt" data-speichern="1">Fertig</button></div>' +
       (id ? '<button class="loeschen" data-loeschen="' + id + '">Kind und Lernstand löschen</button>' : '') + '</div>';
@@ -289,6 +387,9 @@
     if (!k || k.disabled) return;
     var d = k.dataset;
     if (d.wer) return wer();
+    if (d.schatz) { kaufWahl = null; return schatzkiste(); }
+    if (d.kauf) return kaufen(d.kauf);
+    if (d.heimstart) return startseite();
     if (d.kind) return kindWaehlen(d.kind);
     if (d.bearb) return kindForm(d.bearb);
     if (d.neu) return kindForm(null);
@@ -308,6 +409,7 @@
       return wer();
     }
     if (d.regel) return regelZeigen(d.regel, true);
+    if (d.meine || (d.s === 'eigene' && !lst('eigene').length)) return meineWoerter();
     if (d.tag) starten('tag');
     else if (d.r) starten('r', d.r);
     else if (d.s) {
@@ -327,6 +429,94 @@
     d.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON' || e.target === d) d.remove(); });
     document.body.appendChild(d);
   }
+
+  // ---------- Meine Wörter (nur Kopffit für Erwachsene) ----------
+  /** Aus D.eigene ({w, f: [so falsch geschrieben], t: Datum}) die Übungs-Einträge bauen. */
+  function eigeneAufbauen() {
+    T.eigene = D.eigene.map(function (e) {
+      var bekannt = bekanntesWort(e.w), gut = function (r) { return RG[r] ? r : ''; };
+      var r = (e.f || []).map(function (f) { return gut(EIGENE.regelZu(e.w, f)); }).filter(Boolean)[0] || (bekannt && bekannt.regel) || gut(EIGENE.regel(e.w));
+      return { kat: 'eigene', key: 'e:' + e.w, richtig: e.w, falsch: (e.f || []).concat(bekannt ? bekannt.falsch : []).slice(0, 2),
+        tipp: bekannt ? bekannt.tipp : '', regel: r };
+    });
+  }
+  var bekanntesWort = function (w) { return (T.woerter || []).filter(function (x) { return x.richtig === w; })[0]; };
+  var saeubern = function (t) { return String(t || '').replace(/\s+/g, ' ').replace(/^[\s"'„“‚‘»«(]+|[\s"'„“‚‘»«).,;:!?]+$/g, '').slice(0, 40); };
+
+  /** Ein Wort dazugeben. Liefert eine kurze Meldung. Steht das „richtige“ Wort als Fehler in der Wörterliste, wird es ausgebessert. */
+  function wortDazu(w, f) {
+    w = saeubern(w); f = /[,;]/.test(f || '') ? '' : saeubern(f);
+    if (!w) return '';
+    var korr = (T.woerter || []).filter(function (x) { return x.falsch.indexOf(w) >= 0; })[0], hinweis = '';
+    if (korr) { f = f || w; w = korr.richtig; hinweis = 'Richtig heißt es „' + w + '“ – so übernommen. '; }
+    if (f === w) f = '';
+    var da = D.eigene.filter(function (e) { return e.w.toLowerCase() === w.toLowerCase(); })[0];
+    if (da) {
+      if (f && (da.f || []).indexOf(f) < 0) { da.f = (da.f || []).concat(f).slice(-2); sichern(); eigeneAufbauen(); return hinweis + '„' + da.w + '“: Falsch-Schreibweise dazu gemerkt.'; }
+      return hinweis + '„' + da.w + '“ ist schon in deiner Liste.';
+    }
+    D.eigene.push({ w: w, f: f ? [f] : [], t: heute() });
+    sichern(); eigeneAufbauen();
+    return hinweis + '„' + w + '“ gemerkt.';
+  }
+
+  /** Fenster „Meine Wörter“: Wort eintragen (Falsch-Schreibweise freiwillig), Liste mit Löschen. vorschlag = aus einer anderen App geschickt. */
+  function meineWoerter(vorschlag, vonAussen) {
+    var alt = $('.regelkarte'); if (alt) alt.remove();
+    var d = document.createElement('div'); d.className = 'regelkarte meine';
+    var tippOk = 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"';
+    function liste() {
+      if (!D.eigene.length) return '<p class="leer">Noch keine Wörter. Trag oben ein Wort ein, bei dem du oft unsicher bist.</p>';
+      return '<ul class="wortliste">' + D.eigene.slice().reverse().map(function (e) {
+        var q = D.sr['e:' + e.w], st = !q ? 'neu' : q.b >= 3 ? 'sicher ✓' : 'Fach ' + q.b;
+        return '<li><b>' + esc(e.w) + '</b>' + (e.f && e.f.length ? ' <s>' + esc(e.f.join(', ')) + '</s>' : '') + '<small>' + st + '</small>' +
+          '<button data-weg="' + esc(e.w) + '" title="Aus der Liste nehmen">✕</button></li>';
+      }).join('') + '</ul>';
+    }
+    d.innerHTML = '<div class="karte s"><button class="x" data-zu="1">✕</button><small>Rechtschreibung</small><h3>Meine Wörter</h3>' +
+      '<p class="kurz">Wörter, die du im Alltag oft falsch schreibst. Kopffit übt sie mit dir – auch im täglichen Training.</p>' +
+      '<label class="feldname" for="mw-w">Wort richtig geschrieben</label><input id="mw-w" autofocus ' + tippOk + ' maxlength="200" placeholder="z. B. Adresse – mehrere mit Beistrich">' +
+      '<label class="feldname" for="mw-f">So schreibe ich es oft falsch <span>(freiwillig)</span></label><input id="mw-f" ' + tippOk + ' maxlength="40" placeholder="z. B. Addresse">' +
+      '<div class="endknoepfe"><button class="haupt" data-dazu="1">＋ Dazugeben</button></div><p class="meldung" id="mw-m"></p>' +
+      (window.KopfApp ? '<p class="tipp2">💡 Schneller: In jeder App (E-Mail, WhatsApp …) ein Wort lange drücken → im Menü ⋮ <b>„In Kopffit üben“</b>.</p>' : '') +
+      '<h4>Deine Liste <span id="mw-n">' + D.eigene.length + '</span></h4><div id="mw-l">' + liste() + '</div>' +
+      '<div class="endknoepfe">' + (D.eigene.length ? '<button data-ueben="1">Jetzt üben</button>' : '') + '<button class="haupt" data-zu="1">Fertig</button></div></div>';
+    function dazu() {
+      var w = $('#mw-w').value, f = $('#mw-f').value, teile = w.split(/[,;\n]+/).map(saeubern).filter(Boolean), m = [];
+      if (!teile.length) { $('#mw-m').textContent = 'Bitte oben das Wort richtig geschrieben eintragen.'; $('#mw-w').focus(); return; }
+      teile.forEach(function (t) { m.push(wortDazu(t, teile.length === 1 ? f : '')); });
+      $('#mw-m').textContent = m.length > 1 ? teile.length + ' Wörter dazugegeben.' : m[0];
+      $('#mw-w').value = ''; $('#mw-f').value = '';
+      $('#mw-l').innerHTML = liste(); $('#mw-n').textContent = D.eigene.length;
+      if (!S) startseite();
+      if (vonAussen && window.KopfApp && KopfApp.fertig) { vonAussen = false; setTimeout(function () { d.remove(); KopfApp.fertig(); }, 1100); }
+      else $('#mw-w').focus();
+    }
+    d.addEventListener('click', function (e) {
+      var k = e.target.closest('button');
+      if (e.target === d || (k && k.dataset.zu)) return d.remove();
+      if (!k) return;
+      if (k.dataset.dazu) return dazu();
+      if (k.dataset.ueben) { d.remove(); return starten('s', 'eigene'); }
+      if (k.dataset.weg) {
+        D.eigene = D.eigene.filter(function (x) { return x.w !== k.dataset.weg; });
+        delete D.sr['e:' + k.dataset.weg];
+        sichern(); eigeneAufbauen();
+        $('#mw-l').innerHTML = liste(); $('#mw-n').textContent = D.eigene.length;
+        if (!S) startseite();
+      }
+    });
+    d.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      dazu();
+    });
+    document.body.appendChild(d);
+    if (vorschlag) $('#mw-w').value = saeubern(vorschlag);
+    setTimeout(function () { var i = $('#mw-w'); if (i) { i.focus(); if (vorschlag) i.select(); } }, 60);
+  }
+  /** Die Android-App reicht ein Wort weiter, das in einer anderen App markiert und „In Kopffit üben“ gewählt wurde. */
+  window.KopfWort = function (t) { if (MEINE && D) meineWoerter(t, true); };
 
   // ---------- Regeln & Eselsbrücken ----------
   var EINFUEHRUNG = CFG.einfuehrung || ['dass', 'sz', 'gross', 'aehnlich'];     // beim ersten Üben zuerst die Regeln zeigen
@@ -405,7 +595,8 @@
     else {
       var rb = mischen(bereiche().concat(bereiche())).slice(0, 8);
       var dk = lst('diktat'), diktat = Sprache.ok() && dk.length ? 2 : 0;   // höchstens 2 Diktatsätze
-      var sp = mischen(waehle(alleSchreib(true), 8 - diktat).concat(diktat ? waehle(dk, diktat) : []));
+      var tg = tagNr(heute()), eig = MEINE ? waehle(lst('eigene').filter(function (x) { var q = D.sr[x.key]; return !q || q.due <= tg; }), 3) : [];
+      var sp = mischen(eig.concat(waehle(alleSchreib(true).filter(function (x) { return eig.indexOf(x) < 0; }), 8 - diktat - eig.length), diktat ? waehle(dk, diktat) : []));
       for (i = 0; i < 16; i++) liste.push(Math.floor(i / 4) % 2 === 0 ? { r: rb.pop() } : { s: sp.pop() });
       liste = liste.filter(function (x) { return x.r || x.s; });
     }
@@ -524,6 +715,7 @@
     if (S.fertig) return;
     var o = S.a.opts[i];
     S.gewaehlt = i;
+    if (S.a.regelVon && S.a.regelVon[o] && RG[S.a.regelVon[o]]) S.a.regel = S.a.regelVon[o];
     antworten(o === S.a.ant, o);
   }
 
@@ -588,7 +780,7 @@
     } else if (a.art === 'tippen') {
       var df = unterschied(norm(gegeben), norm(a.ant));
       h += '<div class="vergleich"><div><small>Du</small><p>' + df.du + '</p></div><div><small>Richtig</small><p>' + df.richtig + '</p></div></div>';
-    } else if (a.it && a.it.kat === 'woerter') h += '<div class="ja">Richtig: <b>' + esc(a.ant) + '</b></div>';
+    } else if (a.it && (a.it.kat === 'woerter' || a.it.kat === 'eigene')) h += '<div class="ja">Richtig: <b>' + esc(a.ant) + '</b></div>';
     else if (a.wortfrage) h += '<div class="ja">Richtig: <b>' + esc(a.ganz) + '</b></div>';
     var rg = RG[a.regel], tp = (a.tipp || '').split(/\s*Merk:\s*/), merk = tp[1] || (rg && rg.id !== 'fremd' ? sw(rg.merk) : '');
     if (tp[0] || merk) h += '<div class="tipp">' + (tp[0] ? '💡 ' + esc(tp[0]) : '') + (merk ? '<div class="merk">🧠 <b>Eselsbrücke:</b> ' + esc(merk) + '</div>' : '') + '</div>';
@@ -732,6 +924,7 @@
     if (S && !S.ende) { ende(false); return true; }
     if (S && S.ende) { startseite(); return true; }
     if (KIDS && ansicht === 'form' && P.liste.length) { wer(); return true; }
+    if (KIDS && ansicht === 'schatz') { startseite(); return true; }
     if (KIDS && ansicht === 'start' && P.liste.length > 1) { wer(); return true; }
     return false;
   };
@@ -743,6 +936,6 @@
   if (KIDS) {
     if (P.liste.length === 1) kindWaehlen(P.liste[0].id); else wer();
   } else {
-    D = laden(SPEICHER); stufenAuffuellen(); startseite();
+    D = laden(SPEICHER); stufenAuffuellen(); if (MEINE) eigeneAufbauen(); startseite();
   }
 })();
